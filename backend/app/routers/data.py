@@ -55,11 +55,16 @@ def import_data(payload: dict, farm_id: int = Depends(get_current_farm_id), db: 
     """Restore records from a JSON dump produced by GET /export.
 
     Inserts rows as NEW records scoped to the current farm (original ids are not reused,
-    to avoid colliding with existing data). Safe to run multiple times; it will duplicate
+    to avoid colliding with existing data). field_id / machine_id on crops, inputs, sprays and
+    maintenance are rewritten to the new ids of the fields and machines imported from the same
+    file. Safe to run multiple times; it will duplicate
     rows if run twice with the same file, so only import a given backup once.
     """
     _check_inventory_year_conflicts(payload, farm_id, db)
+    _check_parent_references(payload)
 
+    # Parent rows get new ids, so remember old id -> new id and point child rows at the new ones.
+    new_ids = {key: {} for key in PARENT_TABLES}
     counts = {}
     for key, model in EXPORT_TABLES.items():
         rows = payload.get(key) or []
@@ -68,11 +73,52 @@ def import_data(payload: dict, farm_id: int = Depends(get_current_farm_id), db: 
             clean = {k: v for k, v in row.items() if k not in SKIP_COLUMNS}
             if model is models.CropNameMap and _name_pair_exists(db, farm_id, clean):
                 continue
-            db.add(model(**clean, farm_id=farm_id))
+            for column, parent_key in CHILD_REFERENCES.get(key, {}).items():
+                if clean.get(column) is not None:
+                    clean[column] = new_ids[parent_key][clean[column]]
+            obj = model(**clean, farm_id=farm_id)
+            db.add(obj)
+            if key in PARENT_TABLES:
+                db.flush()  # assigns obj.id so later child rows can reference it
+                new_ids[key][row.get("id")] = obj.id
             inserted += 1
         counts[key] = inserted
     db.commit()
     return {"imported": counts}
+
+
+# Tables whose ids other exported tables refer to. They come first in EXPORT_TABLES.
+PARENT_TABLES = ("fields", "machines")
+# For each child table: column -> the parent table its ids come from.
+CHILD_REFERENCES = {
+    "crops": {"field_id": "fields"},
+    "inputs": {"field_id": "fields"},
+    "sprays": {"field_id": "fields"},
+    "maintenance": {"machine_id": "machines"},
+}
+
+
+def _check_parent_references(payload: dict) -> None:
+    """Every field_id / machine_id in the file must point at a field or machine in the same
+    file, since those are re-created with new ids. Refuse the whole import up front (nothing
+    written) if one doesn't, rather than attaching records to the wrong parent."""
+    problems = []
+    for key, refs in CHILD_REFERENCES.items():
+        for column, parent_key in refs.items():
+            known = {r.get("id") for r in payload.get(parent_key) or []}
+            missing = sorted(
+                {r.get(column) for r in payload.get(key) or [] if r.get(column) is not None}
+                - known
+            )
+            if missing:
+                problems.append(f"{key}.{column} {missing} not found in {parent_key}")
+    if problems:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Backup references records it doesn't contain: "
+            + "; ".join(problems)
+            + ". Nothing was imported.",
+        )
 
 
 def _check_inventory_year_conflicts(payload: dict, farm_id: int, db: Session) -> None:
