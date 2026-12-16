@@ -1,4 +1,5 @@
 from sqlalchemy import (
+    Boolean,
     Column,
     Integer,
     Numeric,
@@ -224,3 +225,72 @@ class ChatLog(Base):
     role = Column(Text)
     content = Column(Text)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class CropInventory(Base):
+    """Farm-wide yearly crop inventory — one row per crop (and grade) per AFSC crop year,
+    mirroring the AgriStability Crop Inventory Worksheet (Schedule 2). Whole-farm totals,
+    deliberately separate from the field-level `crops` records, which it never touches."""
+
+    __tablename__ = "crop_inventory"
+
+    id = Column(Integer, primary_key=True)
+    farm_id = Column(Integer, ForeignKey("farms.id"), index=True)
+    crop_year = Column(Integer, nullable=False)
+    crop = Column(Text, nullable=False)
+    grade = Column(Text)
+    contract = Column(Boolean)
+    unit = Column(Text, nullable=False, default="bu")
+    acres = Column(Numeric)
+    irrigated = Column(Boolean)
+    yield_per_acre = Column(Numeric)
+    starting_inventory = Column(Numeric)
+    quantity_produced = Column(Numeric)
+    landlord_share = Column(Numeric)
+    purchases = Column(Numeric)
+    sales = Column(Numeric)
+    amount_fed = Column(Numeric)
+    seed_used = Column(Numeric)
+    ending_inventory = Column(Numeric)
+    ending_fmv = Column(Numeric)
+    notes = Column(Text)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (Index("ix_crop_inventory_farm_year", "farm_id", "crop_year"),)
+
+
+class InventoryYearSummary(Base):
+    """Per-crop-year totals from the bottom of the AFSC worksheet. One row per farm per year."""
+
+    __tablename__ = "inventory_year_summary"
+
+    id = Column(Integer, primary_key=True)
+    farm_id = Column(Integer, ForeignKey("farms.id"), index=True)
+    crop_year = Column(Integer, nullable=False)
+    total_acres_farmed = Column(Numeric)
+    crop_share_acres = Column(Numeric)
+    unseedable_acres = Column(Numeric)
+    notes = Column(Text)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (UniqueConstraint("farm_id", "crop_year", name="uq_inventory_year_summary_farm_year"),)
+
+
+class CropNameMap(Base):
+    """Editable mapping from an inventory crop name to a field-record crop name, used only by
+    the inventory ↔ field-record acres cross-check (e.g. "Spring Wheat" ↔ "Hard Red Spring
+    Wheat"). Names are compared case-insensitively; identical names always match."""
+
+    __tablename__ = "crop_name_map"
+
+    id = Column(Integer, primary_key=True)
+    farm_id = Column(Integer, ForeignKey("farms.id"), index=True)
+    inventory_crop = Column(Text, nullable=False)
+    record_crop = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("farm_id", "inventory_crop", "record_crop", name="uq_crop_name_map_farm_pair"),
+    )

@@ -49,6 +49,7 @@ export const api = {
   remove: (resource, id) => request(`/${resource}/${id}`, { method: "DELETE" }),
 
   fieldHistory: (fieldId) => request(`/fields/${fieldId}/history`),
+  crossCheck: (cropYear) => request("/crop-inventory/cross-check", { params: { crop_year: cropYear } }),
   regionalHistory: (year) => request("/weather/regional-history", { params: { year } }),
   regionalForecast: () => request("/weather/regional-forecast"),
 

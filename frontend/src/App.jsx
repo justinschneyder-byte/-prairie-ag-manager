@@ -2,6 +2,7 @@ import { useState } from "react";
 import Farm from "./pages/Farm.jsx";
 import FieldsCrops from "./pages/FieldsCrops.jsx";
 import InputsSpray from "./pages/InputsSpray.jsx";
+import Inventory from "./pages/Inventory.jsx";
 import Machinery from "./pages/Machinery.jsx";
 import Weather from "./pages/Weather.jsx";
 import WeedsPests from "./pages/WeedsPests.jsx";
@@ -11,6 +12,7 @@ const TABS = [
   { key: "farm", label: "Farm", component: Farm },
   { key: "fields", label: "Fields & Crops", component: FieldsCrops },
   { key: "inputs", label: "Inputs & Spray", component: InputsSpray },
+  { key: "inventory", label: "Inventory", component: Inventory },
   { key: "machinery", label: "Machinery", component: Machinery },
   { key: "weather", label: "Weather & Rain", component: Weather },
   { key: "weeds", label: "Weeds & Pests", component: WeedsPests },

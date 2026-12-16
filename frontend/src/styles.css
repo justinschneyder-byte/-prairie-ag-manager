@@ -540,3 +540,144 @@ table.record-table {
   font-size: 0.85rem;
   color: var(--color-text-muted);
 }
+
+/* ---------- Crop inventory ---------- */
+
+.inventory-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.inventory-header h2 {
+  margin: 0;
+}
+
+.inventory-year {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.inventory-year select {
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.muted-note {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin: 0.25rem 0;
+}
+
+.inventory-table td {
+  white-space: nowrap;
+}
+
+.record-table tr.row-warn td {
+  background: #fdf1e7;
+}
+
+.balance-ok {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.balance-warn {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.balance-warn small {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.balance-warn.banner {
+  background: #fdf1e7;
+  border: 1px solid #efc9a8;
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+}
+
+/* Big tap targets: family members mostly use phones. */
+.btn.big-tap,
+.inventory-form .btn {
+  min-height: 48px;
+  padding: 0.7rem 1.2rem;
+  font-size: 1rem;
+}
+
+.btn.small-btn {
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+}
+
+.inventory-form h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.inventory-form .form-grid input,
+.inventory-form .form-grid select,
+.inventory-form .form-grid textarea,
+.name-map .form-grid input {
+  min-height: 48px;
+  font-size: 1.05rem;
+}
+
+.inventory-form .span-all {
+  grid-column: 1 / -1;
+}
+
+.name-map {
+  margin-top: 1rem;
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.75rem;
+}
+
+.name-map summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+/* Keep the crop name and its Edit button visible while the wide worksheet scrolls sideways. */
+.inventory-table .sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--color-surface);
+  box-shadow: 1px 0 0 var(--color-border);
+  white-space: normal;
+  min-width: 8.5rem;
+}
+
+.inventory-table tr.row-warn .sticky-col {
+  background: #fdf1e7;
+}
+
+.row-edit-btn {
+  display: block;
+  margin-top: 0.35rem;
+}
+
+.inventory-table td.balance-col {
+  white-space: normal;
+  min-width: 11rem;
+}
+
+/* Leave room for the sticky header + tab bar when a form scrolls into view. */
+.inventory-form {
+  scroll-margin-top: calc(120px + env(safe-area-inset-top));
+}
